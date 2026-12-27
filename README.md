@@ -25,6 +25,8 @@ python -m uvicorn workbench.api:app --host 127.0.0.1 --port 7860
 
 **Batch prediction:** `python -m workbench.predict my_well.csv --output predictions.csv`
 
+**Integrated training in Google Colab:** [Open FaciesLab Colab](https://colab.research.google.com/github/SamiSufi/FaciesLab/blob/main/FaciesLab_Colab.ipynb). This notebook trains the integrated artifact format and supports CSV prediction. It does not run the original 3D browser interface.
+
 The original [Colab notebook](https://colab.research.google.com/github/SamiSufi/facieslog/blob/main/FaciesLog_Colab.ipynb) remains available for Rumi's original training workflow (not the integrated artifact format).
 
 ### Project structure
