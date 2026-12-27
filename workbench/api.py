@@ -13,9 +13,9 @@ from .schema import read_csv, MAX_BYTES, COLUMNS, grid_export
 from .models import Ensemble
 
 ROOT=Path(__file__).resolve().parents[1]
-MODEL_DIR=Path(os.getenv("FACIES_MODEL_DIR", str(ROOT/"artifacts/models")))
+MODEL_DIR=Path(os.getenv("FACIES_MODEL_DIR", str(ROOT/("artifacts/full" if (ROOT/"artifacts/full/manifest.json").is_file() else "artifacts/models"))))
 DATA_PATH=Path(os.getenv("FACIES_BENCHMARK_CSV", str(ROOT/"data/facies_vectors.csv")))
-app=FastAPI(title="FaciesLab 2",version="2.0.0")
+app=FastAPI(title="FaciesLab 2",version="2.1.0")
 model=None
 lock=threading.Lock()
 inference_lock=threading.Lock()
@@ -31,7 +31,7 @@ def get_model():
 def status():
     try:
         m=get_model().manifest
-        return {"ready":True,"metrics":m["metrics"],"folds":len(m["folds"]),"validation":m["validation"]}
+        return {"ready":True,"metrics":m["metrics"],"folds":len(m["folds"]),"iterations":m["iterations"],"validation":m["validation"]}
     except Exception:
         return {"ready":False,"message":"Trained integrated model artifacts are missing or incompatible. Run the training command in the README."}
 

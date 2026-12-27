@@ -1,6 +1,11 @@
 .git
-__pycache__
+**/__pycache__
+*.pyc
 outputs
-artifacts
 data
+artifacts/models
+artifacts/smoke
+artifacts/colab_*
 *.zip
+.venv
+node_modules
