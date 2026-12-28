@@ -15,7 +15,7 @@ from .models import Ensemble
 ROOT=Path(__file__).resolve().parents[1]
 MODEL_DIR=Path(os.getenv("FACIES_MODEL_DIR", str(ROOT/("artifacts/full" if (ROOT/"artifacts/full/manifest.json").is_file() else "artifacts/models"))))
 DATA_PATH=Path(os.getenv("FACIES_BENCHMARK_CSV", str(ROOT/"data/facies_vectors.csv")))
-app=FastAPI(title="FaciesLab 2",version="2.1.0")
+app=FastAPI(title="FaciesLab 3",version="3.0.0-beta")
 model=None
 lock=threading.Lock()
 inference_lock=threading.Lock()
@@ -89,6 +89,51 @@ async def grid(request: Request):
         p=json.loads(await bounded_body(request))
         out,audit=await run_in_threadpool(grid_export,pd.DataFrame(p["rows"]),p["mapping"],p["locations"],float(p["min_score"]),float(p["top_ft"]),float(p["cell_ft"]),int(p["nx"]),int(p["ny"]),int(p["nz"]))
         return {"csv":out.to_csv(index=False),"audit":audit}
+    except (ValueError,KeyError,TypeError,OverflowError) as e:
+        raise HTTPException(422,str(e)) from e
+
+# Advanced research workflows, preserving the original binary simulator.
+from .advanced import inspect_las, mapped_las, evaluate, simulate
+import json
+
+@app.post("/api/las/inspect")
+async def las_inspect(request: Request):
+    try:
+        body=json.loads(await bounded_body(request, 6_000_000))
+        return await run_in_threadpool(inspect_las,body["las"])
+    except (ValueError,KeyError,TypeError,ImportError) as e:
+        raise HTTPException(422,str(e)) from e
+
+@app.post("/api/las/predict")
+async def las_predict(request: Request):
+    try:
+        body=json.loads(await bounded_body(request, 6_000_000))
+        frame=await run_in_threadpool(mapped_las,body)
+        return await run_in_threadpool(predict,frame)
+    except (ValueError,KeyError,TypeError,ImportError) as e:
+        raise HTTPException(422,str(e)) from e
+
+def evaluate_locked(frame):
+    try:
+        ensemble=get_model()
+    except Exception as e:
+        raise HTTPException(503,"Model not ready.") from e
+    with inference_lock:
+        return evaluate(frame,ensemble)
+
+@app.post("/api/evaluate")
+async def evaluate_csv(request: Request):
+    try:
+        frame=await run_in_threadpool(read_csv,await bounded_body(request))
+        return await run_in_threadpool(evaluate_locked,frame)
+    except (ValueError,KeyError,TypeError) as e:
+        raise HTTPException(422,str(e)) from e
+
+@app.post("/api/multifacies")
+async def multi(request: Request):
+    try:
+        body=json.loads(await bounded_body(request, 12_000_000))
+        return await run_in_threadpool(simulate,body)
     except (ValueError,KeyError,TypeError,OverflowError) as e:
         raise HTTPException(422,str(e)) from e
 
