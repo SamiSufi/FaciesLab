@@ -1,8 +1,8 @@
 'use strict';
 let lasText='',evaluation=null,softData=null,grid=null;
 const jsonPost=body=>({method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(body)});
-function advancedTab(){ $('advanced').hidden=false;$('prediction').hidden=true;$('simulation').hidden=true;for(const id of ['predTab','simTab','advancedTab'])$(id).classList.toggle('active',id==='advancedTab');window.scrollTo(0,0); }
-$('advancedTab').onclick=advancedTab;
+function advancedTab(tool='soft'){const info={las:['lasTab','LAS import','Map curves and verify geological inputs before predicting.'],eval:['evalTab','Validation','Compare predictions with reference facies labels.'],soft:['advancedTab','Nine-facies model','Explore alternative categorical grids from soft model evidence.']}[tool];$('advanced').hidden=false;$('prediction').hidden=true;$('simulation').hidden=true;navState(info[0],info[1]);$('researchTitle').textContent=info[1];$('researchSubtitle').textContent=info[2];for(const key of ['las','eval','soft'])$(key+'Panel').hidden=key!==tool;$('softResultPanel').hidden=tool!=='soft'||!grid;window.scrollTo(0,0);if(tool==='soft'&&grid)drawSoft();}
+$('advancedTab').onclick=()=>advancedTab('soft');$('lasTab').onclick=()=>advancedTab('las');$('evalTab').onclick=()=>advancedTab('eval');
 const lasKeys=['Depth','GR','ILD_log10','DeltaPHI','PHIND','PE','NM_M','RELPOS'];
 $('lasFile').onchange=()=>{lasText='';$('lasMapping').hidden=true;$('lasStatus').textContent='Inspect the selected file.'};
 $('lasInspect').onclick=async()=>{
@@ -25,15 +25,15 @@ $('evalRun').onclick=async()=>{
  }catch(e){$('evalStatus').textContent=e.message}finally{$('evalRun').disabled=false}
 };
 $('evalExport').onclick=()=>{if(evaluation)save('facieslab_evaluation.json',JSON.stringify(evaluation,null,2))};
-function configureSoft(data,demo=false){softData=data;grid=null;$('softOutput').hidden=true;const ws=[...new Set(data.map(r=>r['Well Name']))];if(ws.length<2||ws.length>16)throw Error('Need between 2 and 16 wells. Current LAS import supports one well per prediction; use multi-well CSV for this workflow.');
+function configureSoft(data,demo=false){softData=data;grid=null;$('softOutput').hidden=true;$('softResultPanel').hidden=true;const ws=[...new Set(data.map(r=>r['Well Name']))];if(ws.length<2||ws.length>16)throw Error('Need between 2 and 16 wells. Current LAS import supports one well per prediction; use multi-well CSV for this workflow.');
  $('softTop').value=Math.min(...data.map(r=>r.Depth));const span=Math.max(...data.map(r=>r.Depth))-Number($('softTop').value);$('softDz').value=Math.max(.5,Math.ceil((span+.5)/16*2)/2);$('softCoords').replaceChildren(...ws.map((w,i)=>{const box=document.createElement('div'),t=document.createElement('span');t.textContent=w;box.append(t);for(const axis of ['X','Y']){const label=document.createElement('label'),inp=document.createElement('input');label.textContent=axis==='X'?'I (0–23)':'J (0–15)';inp.id='soft'+axis+i;inp.type='number';inp.step='1';inp.min='0';inp.max=axis==='X'?23:15;inp.placeholder='Cell';if(demo)inp.value=axis==='X'?5+i*12:5+i*6;label.append(inp);box.append(label)}return box}));$('softReview').checked=false;$('softSettings').hidden=false;$('softStatus').textContent=ws.length+' wells · '+data.length+' samples'+(demo?' · illustrative well positions, not survey coordinates.':' · supply reviewed grid-relative well positions.');
 }
 $('usePred').onclick=()=>{try{if(!rows.length)throw Error('Run a prediction first.');configureSoft(rows)}catch(e){$('softStatus').textContent=e.message;$('softSettings').hidden=true}};
 $('softDemo').onclick=async()=>{try{$('softDemo').disabled=true;$('softStatus').textContent='Loading benchmark predictions…';const d=await request('/api/demo');configureSoft(d.rows,true)}catch(e){$('softStatus').textContent=e.message;$('softSettings').hidden=true}finally{$('softDemo').disabled=false}};
 $('softRun').onclick=async()=>{
- try{if(!$('softReview').checked)throw Error('Review geometry and depth datum.');$('softRun').disabled=true;$('softOutput').hidden=true;$('softStatus').textContent='Generating soft-conditioned realizations…';const ws=[...new Set(softData.map(r=>r['Well Name']))],locations=Object.fromEntries(ws.map((w,i)=>{const x=$('softX'+i).value,y=$('softY'+i).value;if(x===''||y==='')throw Error('Fill coordinates for all wells.');return [w,[Number(x),Number(y)]]}));
+ try{if(!$('softReview').checked)throw Error('Review geometry and depth datum.');$('softRun').disabled=true;$('softOutput').hidden=true;$('softResultPanel').hidden=true;$('softStatus').textContent='Generating soft-conditioned realizations…';const ws=[...new Set(softData.map(r=>r['Well Name']))],locations=Object.fromEntries(ws.map((w,i)=>{const x=$('softX'+i).value,y=$('softY'+i).value;if(x===''||y==='')throw Error('Fill coordinates for all wells.');return [w,[Number(x),Number(y)]]}));
  const data=softData.map(r=>Object.fromEntries(['Well Name','Depth',...Array.from({length:9},(_,i)=>'P_'+(i+1))].map(k=>[k,r[k]])));
- grid=await request('/api/multifacies',jsonPost({rows:data,locations,top_ft:Number($('softTop').value),cell_ft:Number($('softDz').value),xy_m:Number($('softXY').value),seed:Number($('softSeed').value)}));$('softStatus').textContent='Three realizations generated · '+grid.well_cells+' soft evidence cells · '+grid.samples_outside+' samples outside grid.';$('softOutput').hidden=false;$('softReal').value='0';$('softView').value='3d';$('softLayer').value=0;drawSoft();
+ grid=await request('/api/multifacies',jsonPost({rows:data,locations,top_ft:Number($('softTop').value),cell_ft:Number($('softDz').value),xy_m:Number($('softXY').value),seed:Number($('softSeed').value)}));$('softStatus').textContent='Three realizations generated · '+grid.well_cells+' soft evidence cells · '+grid.samples_outside+' samples outside grid.';$('softResultPanel').hidden=false;$('softOutput').hidden=false;softRotation=0;$('softReal').value='0';$('softView').value='3d';$('softLayer').value=0;drawSoft();$('softResultPanel').scrollIntoView({behavior:'smooth',block:'start'});
  }catch(e){$('softStatus').textContent=e.message}finally{$('softRun').disabled=false}
 };
 function drawSoft(){
@@ -41,12 +41,18 @@ function drawSoft(){
  c.clearRect(0,0,cv.width,cv.height);c.fillStyle='#edf1f3';c.fillRect(0,0,cv.width,cv.height);c.font='15px system-ui';c.fillStyle='#24434e';c.fillText(view==='3d'?'Isometric cutaway · top layer '+z:view==='section'?'Vertical section · J = '+z:'Normalized probability-field entropy · layer '+z,22,28);
  function poly(points,color){c.beginPath();points.forEach(([x,y],i)=>i?c.lineTo(x,y):c.moveTo(x,y));c.closePath();c.fillStyle=color;c.fill();c.strokeStyle='#ffffff33';c.lineWidth=.55;c.stroke()}
  const fac=(x,y,k)=>colors[r[ix(x,y,k)]-1];
+ $('softRotate').disabled=view!=='3d';$('softDepthLabel').textContent=view==='section'?'J = '+z:'K = '+z+' · '+(grid.top_ft+z*grid.cell_ft).toFixed(1)+' ft';
  if(view==='3d'){
- const proj=(x,y,k)=>[450+(x-y-4)*15,65+(x+y)*6+(k-z)*10];
- for(let y=0;y<ny;y++)for(let x=0;x<nx;x++)poly([proj(x,y,z),proj(x+1,y,z),proj(x+1,y+1,z),proj(x,y+1,z)],fac(x,y,z));
- for(let k=z;k<nz;k++)for(let y=0;y<ny;y++)poly([proj(nx,y,k),proj(nx,y+1,k),proj(nx,y+1,k+1),proj(nx,y,k+1)],fac(nx-1,y,k));
- for(let k=z;k<nz;k++)for(let x=0;x<nx;x++)poly([proj(x,ny,k),proj(x+1,ny,k),proj(x+1,ny,k+1),proj(x,ny,k+1)],fac(x,ny-1,k));
- for(const [name,[x,y]] of Object.entries(grid.locations)){let [a,b]=proj(x+.5,y+.5,z);c.beginPath();c.moveTo(a,b);c.lineTo(a,b-25);c.strokeStyle='#193d4e';c.lineWidth=2;c.stroke();c.fillStyle='#193d4e';c.font='12px system-ui';c.fillText(name,a+4,b-27)}
+ const rot=softRotation%4, uMax=rot%2?ny:nx,vMax=rot%2?nx:ny;
+ const world=(u,v)=>rot===0?[u,v]:rot===1?[v,ny-1-u]:rot===2?[nx-1-u,ny-1-v]:[nx-1-v,u];
+ const sample=(u,v,k)=>fac(...world(u,v),k);
+ const projected=(u,v,k)=>[450+(u-v-(uMax-vMax)/2)*16,62+(u+v)*5.7+(k-z)*10.4];
+ function shade(hex,factor){const v=parseInt(hex.slice(1),16);return 'rgb('+[v>>16,(v>>8)&255,v&255].map(x=>Math.round(x*factor)).join(',')+')'}
+ for(let v=0;v<vMax;v++)for(let u=0;u<uMax;u++)poly([projected(u,v,z),projected(u+1,v,z),projected(u+1,v+1,z),projected(u,v+1,z)],sample(u,v,z));
+ for(let k=z;k<nz;k++)for(let v=0;v<vMax;v++)poly([projected(uMax,v,k),projected(uMax,v+1,k),projected(uMax,v+1,k+1),projected(uMax,v,k+1)],shade(sample(uMax-1,v,k),.83));
+ for(let k=z;k<nz;k++)for(let u=0;u<uMax;u++)poly([projected(u,vMax,k),projected(u+1,vMax,k),projected(u+1,vMax,k+1),projected(u,vMax,k+1)],shade(sample(u,vMax-1,k),.94));
+ for(const [name,[x,y]] of Object.entries(grid.locations)){const [u,v]=rot===0?[x,y]:rot===1?[ny-1-y,x]:rot===2?[nx-1-x,ny-1-y]:[y,nx-1-x];let [a,b]=projected(u+.5,v+.5,z);c.beginPath();c.moveTo(a,b);c.lineTo(a,b-25);c.strokeStyle='#193d4e';c.lineWidth=2;c.stroke();c.fillStyle='#193d4e';c.font='12px system-ui';c.fillText(name,a+4,b-27)}
+ c.fillStyle='#526c78';c.font='12px system-ui';c.fillText('View '+(rot*90)+'° · '+(nz-z)+' visible layers',22,450);
  }else{
  const x0=102,y0=56,w=25,h=22;
  for(let j=0;j<(view==='section'?nz:ny);j++)for(let x=0;x<nx;x++){let v=view==='section'?fac(x,z,j):null;if(view==='entropy'){const e=grid.entropy[ix(x,j,z)];v='rgb('+Math.round(40+210*e)+','+Math.round(110+65*e)+','+Math.round(160-95*e)+')'}c.fillStyle=v;c.fillRect(x0+x*w,y0+j*h,w-0.7,h-0.7)}

@@ -15,7 +15,7 @@ from .models import Ensemble
 ROOT=Path(__file__).resolve().parents[1]
 MODEL_DIR=Path(os.getenv("FACIES_MODEL_DIR", str(ROOT/("artifacts/full" if (ROOT/"artifacts/full/manifest.json").is_file() else "artifacts/models"))))
 DATA_PATH=Path(os.getenv("FACIES_BENCHMARK_CSV", str(ROOT/"data/facies_vectors.csv")))
-app=FastAPI(title="FaciesLab 3",version="3.0.0-beta")
+app=FastAPI(title="FaciesLab 3",version="3.1.0-beta")
 model=None
 lock=threading.Lock()
 inference_lock=threading.Lock()

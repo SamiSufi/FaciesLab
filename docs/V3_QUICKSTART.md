@@ -11,7 +11,7 @@ Do not retrain unless you intentionally want to create a different model.
 1. Select Log prediction → Run benchmark demo. The benchmark is bundled by
    reference and downloaded during setup; no private logs are required. The
    two demo wells were seen during ensemble training. Scores are not accuracy.
-2. Select Research tools → Nine-facies stochastic model → Load benchmark demo.
+2. Select Nine-facies model → Load benchmark demo.
    The shown I/J coordinates are illustrative, not surveyed positions.
    Review the grid interval and check the review box.
 3. Generate 3 realizations. Choose realization, isometric cutaway, vertical
@@ -20,7 +20,7 @@ Do not retrain unless you intentionally want to create a different model.
    Export a realization to CSV or legacy VTK (local grid, positive down metres).
 
 ## Real logs
-Select Research tools → LAS import. Inspect curves and select their meanings
+Select LAS import. Inspect curves and select their meanings
 and unit transformations. GR is API, resistivity is log10(ohm m) after
 conversion, PHIND and DeltaPHI are percentages/percentage points, PE is
 photoelectric factor. Formation applies to the entire selected interval.

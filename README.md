@@ -8,11 +8,14 @@ app_port: 7860
 license: mit
 ---
 
-# FaciesLab 3.0 Beta — Integrated Lithofacies Intelligence
+# FaciesLab 3.1 Beta — Integrated Lithofacies Intelligence
 
 **An integrated research workbench combining Sami's interactive FaciesLab 3D interface and Rumi's FaciesLog CatBoost engine.**
 
 FaciesLab is the flagship integrated repository. Contributions: Sami Iqbal Sufi — FaciesLab interface and project direction; Rumi — original FaciesLog ML pipeline. The [original FaciesLog repository](https://github.com/SamiSufi/facieslog) remains intact as the research reference. Original source and license notices are retained.
+
+### New in 3.1 beta
+- Redesigned light workspace with separate navigation, easier drag-and-drop CSV import, optional collapsed binary conditioning, and nine-facies rotate/depth-sweep controls. Scientific engines and pretrained weights are unchanged.
 
 ### New in 3.0 beta
 - **LAS import:** inspect curve mnemonics and units; explicitly map curves, convert depth and porosity units, and convert raw resistivity to log10. Formation is one reviewed interval at a time; NM_M and RELPOS must be supplied as compatible curves. No silent resampling or fabricated geological metadata.
@@ -20,7 +23,7 @@ FaciesLab is the flagship integrated repository. Contributions: Sami Iqbal Sufi 
 - **Nine-facies stochastic research model:** three seeded realizations on a 24 × 16 × 16 grid from soft model scores, a uniform prior and smoothed spatial evidence; isometric cutaway, vertical sections, entropy maps, facies fractions and CSV/VTK export. This is a heuristic research prototype, not multi-point statistics, calibrated geological uncertainty, reservoir property modelling or hydraulic connectivity.
 - The original binary 3D simulator, 10-model CatBoost ensemble and existing prediction interface remain available.
 
-Start with the **Research tools** tab. See [3.0 quick start](docs/V3_QUICKSTART.md) for a complete workflow.
+Use the workspace navigation: **Well logs**, **LAS import**, **Validation**, **Nine-facies model**, and **Binary connectivity**. See [3.0 quick start](docs/V3_QUICKSTART.md) for a complete workflow.
 
 Prediction and simulation are separate scientific steps: classify nine lithofacies from compatible wireline logs, inspect log tracks and class scores, explicitly map reviewed predictions into binary grid conditioning, and run the original 3D geometric simulation.
 
